@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <title>IoT Light & Motion Monitor</title>
+
+  <link
+    rel="icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='0.9em' font-size='80'%3E📡%3C/text%3E%3C/svg%3E"
+  />
+
+  <style>
+    :root {
+      --bg: #020617;
+      --card-soft: rgba(15, 23, 42, 0.85);
+      --accent: #22c55e;
+      --accent-soft: rgba(34, 197, 94, 0.12);
+      --accent-strong: #16a34a;
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.12);
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --border-subtle: rgba(148, 163, 184, 0.22);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top, #1e293b 0, #020617 55%),
+        radial-gradient(circle at bottom, #0f172a 0, #020617 60%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px 16px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 480px;
+    }
+
+    .shell {
+      background: linear-gradient(135deg, #1e293b, #020617);
+      padding: 1px;
+      border-radius: 20px;
+      box-shadow:
+        0 26px 60px rgba(15, 23, 42, 0.85),
+        0 0 0 1px rgba(148, 163, 184, 0.25);
+    }
+
+    .card {
+      border-radius: 19px;
+      background: radial-gradient(circle at top left, #111827 0, #020617 55%);
+      padding: 18px 18px 16px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      gap: 8px;
+    }
+
+    .title {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .title h1 {
+      font-size: 1.25rem;
+      letter-spacing: 0.03em;
+    }
+
+    .title span {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      border: 1px solid var(--border-subtle);
+      background: rgba(15, 23, 42, 0.85);
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--muted);
+    }
+
+    .status-pill.connected {
+      border-color: rgba(34, 197, 94, 0.35);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .status-pill.connected .status-dot {
+      background: var(--accent-strong);
+    }
+
+    .status-pill.error {
+      border-color: rgba(239, 68, 68, 0.35);
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .grid {
+      display: grid;
+      gap: 14px;
+      margin-top: 8px;
+    }
+
+    @media (min-width: 640px) {
+      .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .panel {
+      background: var(--card-soft);
+      border-radius: 14px;
+      border: 1px solid var(--border-subtle);
+      padding: 12px 12px 10px;
+      box-shadow: 0 14px 30px rgba(15, 23, 42, 0.85);
+    }
+
+    .panel h2 {
+      font-size: 0.9rem;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .badge {
+      font-size: 0.7rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      color: var(--muted);
+    }
+
+    .value {
+      font-size: 1.6rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .label {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .chip.ok {
+      border-color: rgba(34, 197, 94, 0.4);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .chip.warn {
+      border-color: rgba(239, 68, 68, 0.4);
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .timestamp {
+      margin-top: 2px;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    footer {
+      margin-top: 14px;
+      text-align: center;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="shell">
+      <div class="card">
+        <header>
+          <div class="title">
+            <h1>Light & Motion Monitor</h1>
+            <span>ESP32 · LDR · HC-SR04 · MQTT</span>
+          </div>
+          <div class="status-pill" id="status-pill">
+            <span class="status-dot"></span>
+            <span id="status-text">Connecting…</span>
+          </div>
+        </header>
+
+        <section class="grid">
+          <article class="panel">
+            <h2>
+              Light
+              <span class="badge">LDR</span>
+            </h2>
+            <div class="value" id="light-value">–</div>
+            <div class="label" id="light-label">Waiting for data…</div>
+            <div class="chip" id="light-chip">Unknown</div>
+            <div class="timestamp" id="light-time">Last update: –</div>
+          </article>
+
+          <article class="panel">
+            <h2>
+              Motion
+              <span class="badge">HC-SR04</span>
+            </h2>
+            <div class="value" id="motion-value">–</div>
+            <div class="label" id="motion-label">Waiting for data…</div>
+            <div class="chip" id="motion-chip">Unknown</div>
+            <div class="timestamp" id="motion-time">Last update: –</div>
+          </article>
+        </section>
+
+        <footer>
+          MQTT: wss://broker.emqx.io:8084/mqtt · Topics:
+          <code>iot/light</code>, <code>iot/motion</code>
+        </footer>
+      </div>
+    </div>
+  </main>
+
+  <!-- MQTT.js dari CDN -->
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <script>
+    // ====== KONFIGURASI MQTT (WEB) ======
+    const brokerUrl = "wss://broker.emqx.io:8084/mqtt";
+    const options = {
+      clean: true,
+      connectTimeout: 4000,
+      clientId: "webclient-" + Math.random().toString(16).substr(2, 8),
+      username: "",
+      password: "",
+    };
+
+    const topicLight = "iot/light";
+    const topicMotion = "iot/motion";
+
+    const statusPill = document.getElementById("status-pill");
+    const statusText = document.getElementById("status-text");
+
+    const lightValueEl = document.getElementById("light-value");
+    const lightLabelEl = document.getElementById("light-label");
+    const lightChipEl  = document.getElementById("light-chip");
+    const lightTimeEl  = document.getElementById("light-time");
+
+    const motionValueEl = document.getElementById("motion-value");
+    const motionLabelEl = document.getElementById("motion-label");
+    const motionChipEl  = document.getElementById("motion-chip");
+    const motionTimeEl  = document.getElementById("motion-time");
+
+    function setStatus(state, text) {
+      statusPill.classList.remove("connected", "error");
+      if (state === "connected") {
+        statusPill.classList.add("connected");
+      } else if (state === "error") {
+        statusPill.classList.add("error");
+      }
+      statusText.textContent = text;
+    }
+
+    function formatTime() {
+      const d = new Date();
+      return d.toLocaleTimeString();
+    }
+
+    const client = mqtt.connect(brokerUrl, options);
+
+    client.on("connect", () => {
+      console.log("Connected to MQTT broker");
+      setStatus("connected", "Connected");
+
+      client.subscribe([topicLight, topicMotion], (err) => {
+        if (err) {
+          console.error("Failed to subscribe:", err);
+        } else {
+          console.log("Subscribed to topics");
+        }
+      });
+    });
+
+    client.on("reconnect", () => {
+      console.log("Reconnecting…");
+      setStatus("", "Reconnecting…");
+    });
+
+    client.on("error", (err) => {
+      console.error("Connection error:", err);
+      setStatus("error", "Error");
+    });
+
+    client.on("close", () => {
+      console.log("Disconnected");
+      setStatus("", "Disconnected");
+    });
+
+    client.on("message", (topic, payload) => {
+      const msg = payload.toString();
+      console.log("Message arrived:", topic, msg);
+
+      if (topic === topicLight) {
+        const raw = parseInt(msg, 10);
+        if (!isNaN(raw)) {
+          lightValueEl.textContent = raw;
+
+          // simple threshold, silakan adjust:
+          // 0–4095, makin besar = makin terang (tergantung rangkaian)
+          const threshold = 2000;
+          if (raw >= threshold) {
+            lightLabelEl.textContent = "Environment is bright";
+            lightChipEl.textContent = "BRIGHT";
+            lightChipEl.classList.remove("warn");
+            lightChipEl.classList.add("ok");
+          } else {
+            lightLabelEl.textContent = "Environment is dark";
+            lightChipEl.textContent = "DARK";
+            lightChipEl.classList.remove("ok");
+            lightChipEl.classList.add("warn");
+          }
+
+          lightTimeEl.textContent = "Last update: " + formatTime();
+        }
+      }
+
+      if (topic === topicMotion) {
+        const dist = parseInt(msg, 10);
+        if (!isNaN(dist)) {
+          if (dist < 0) {
+            motionValueEl.textContent = "–";
+            motionLabelEl.textContent = "No echo / out of range";
+            motionChipEl.textContent = "NO DATA";
+            motionChipEl.classList.remove("ok");
+            motionChipEl.classList.add("warn");
+          } else {
+            motionValueEl.textContent = dist + " cm";
+
+            const nearThreshold = 100; // <100cm dianggap "near"
+            if (dist > 0 && dist <= nearThreshold) {
+              motionLabelEl.textContent = "Movement / object detected nearby";
+              motionChipEl.textContent = "NEAR";
+              motionChipEl.classList.remove("warn");
+              motionChipEl.classList.add("ok");
+            } else {
+              motionLabelEl.textContent = "No significant movement nearby";
+              motionChipEl.textContent = "FAR / CLEAR";
+              motionChipEl.classList.remove("ok");
+              motionChipEl.classList.add("warn");
+            }
+          }
+
+          motionTimeEl.textContent = "Last update: " + formatTime();
+        }
+      }
+    });
+  </script>
+</body>
+</html>
